@@ -1,8 +1,8 @@
 """
-Análisis integrado del sistema de Lorenz
+Simulacion del sistema de Lorenz
 =========================================
 Combina:
-  1. Exponente de Lyapunov (algoritmo de Benettin corregido)
+  1. Exponente de Lyapunov (algoritmo de Benettin)
   2. Atractor de Lorenz con dos trayectorias (A y B)
   3. Divergencia entre trayectorias
   4. Evolución temporal con horizonte de predictibilidad
@@ -37,12 +37,12 @@ def lorenz_jacobian(state, sigma, rho, beta):
 
 
 # ─────────────────────────────────────────────
-# 2. PARÁMETROS — modifica aquí
+# 2. PARÁMETROS 
 # ─────────────────────────────────────────────
 
 sigma = 10.0
 rho   = 28.0
-beta  = 8.0 / 3.0        # exacto
+beta  = 8.0 / 3.0       
 params = (sigma, rho, beta)
 
 epsilon = 1e-6            # perturbación infinitesimal entre A y B
@@ -52,8 +52,8 @@ t_start, t_end = 0, 40
 n_puntos       = 8000
 
 # Cálculo del exponente de Lyapunov
-dt_lyap    = 0.01         # paso de integración
-pasos      = 12000        # total de iteraciones
+dt_lyap    = 0.01         
+pasos      = 12000        
 transitorio = 1000        # pasos descartados antes de acumular λ
 
 
@@ -75,14 +75,14 @@ xA, yA, zA = sol_A.y
 xB, yB, zB = sol_B.y
 tiempo      = sol_A.t
 
-# Distancia entre trayectorias a lo largo del tiempo
+
 distancia = np.sqrt((xA - xB)**2 + (yA - yB)**2 + (zA - zB)**2)
 log_distancia = np.log(np.maximum(distancia, 1e-15))
 
 
 # ─────────────────────────────────────────────
 # 4. CÁLCULO DEL EXPONENTE MÁXIMO DE LYAPUNOV
-#    (algoritmo de Benettin con correcciones)
+#    (algoritmo de Benettin)
 # ─────────────────────────────────────────────
 
 estado = np.array(estado_A, dtype=float)
@@ -93,24 +93,23 @@ w   = rng.standard_normal(3)
 w  /= np.linalg.norm(w)
 
 suma_lyapunov = 0.0
-historial_lle = []   # para graficar la convergencia
+historial_lle = []   
 
 for i in range(pasos):
-    # Avanzar la trayectoria con RK45
+    
     sol = solve_ivp(lorenz, (0, dt_lyap), estado, args=params,
                     method='RK45', rtol=1e-9, atol=1e-11)
     estado_sig = sol.y[:, -1]
 
-    # Jacobiano en el estado SIGUIENTE (corrección clave)
     J = lorenz_jacobian(estado_sig, sigma, rho, beta)
 
-    # Evolución exacta del vector tangente: expm(J·dt)·w
+    
     w_sig = expm(J * dt_lyap) @ w
 
-    # Factor de expansión local
+    
     norma = np.linalg.norm(w_sig)
 
-    # Acumular solo después del transitorio
+    
     if i >= transitorio:
         suma_lyapunov += np.log(norma)
         pasos_efectivos = i - transitorio + 1
@@ -207,7 +206,7 @@ ax4.legend(fontsize=8); ax4.tick_params(labelsize=7); ax4.grid(True, alpha=0.3)
 ax5 = fig.add_subplot(235)
 ax5.plot(tiempo, log_distancia, color='#D85A30', linewidth=1.0)
 if lle > 0:
-    # línea de referencia con pendiente = λ
+   
     t0_ref = tiempo[np.argmax(log_distancia > -30)]
     ax5.plot(tiempo, np.log(epsilon) + lle * tiempo,
              color='gray', linestyle='--', linewidth=1.0,
