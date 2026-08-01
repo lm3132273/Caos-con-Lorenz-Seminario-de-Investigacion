@@ -1,0 +1,841 @@
+\documentclass[conference,twocolumn]{IEEEtran} 
+\usepackage[spanish, es-nodecimaldot]{babel}
+\usepackage[utf8]{inputenc} % for accented characters
+\usepackage{amsmath, amssymb, amsfonts} % for mathematical symbols
+\usepackage{cite} % for citations
+\usepackage{hyperref} % for clickable references
+\usepackage{graphicx} % for including images
+\usepackage{float}
+\newtheorem{teorema}{Teorema}[section] 
+\newtheorem{definition}{Definición}[section]
+\usepackage{booktabs}
+\usepackage{tocloft} % for customizing table of contents
+
+\begin{document}
+
+
+\begin{titlepage}
+\centering
+
+% Título con tamaño adecuado para la portada
+{\LARGE\bfseries Aplicación de la Teoría del Caos y EDOs en el\\
+
+modelado de fenómenos meteorológicos}
+
+\vspace{0.6cm}
+
+Laura Yanely Molina Reyes\\
+Universidad Nacional Autónoma de Honduras\\
+Departamento de Matemáticas\\
+Correo: lymolina@unah.hn
+
+\vspace{1cm}
+
+% Índice con títulos alineados a la izquierda
+{\large\bfseries Índice}
+
+\vspace{0.3cm}
+
+\begin{flushleft}
+\renewcommand{\contentsname}{}
+\setlength{\cftsecindent}{0pt}         % Secciones sin sangría
+\setlength{\cftsubsecindent}{1.2cm}    % Subsecciones con sangría
+\setlength{\cftsecnumwidth}{0.9cm}
+\setlength{\cftsubsecnumwidth}{1.0cm}
+\tableofcontents
+\end{flushleft}
+
+\vfill
+\end{titlepage}
+\clearpage
+
+% ── Segunda página: título completo antes del abstract ──────────────────────
+\twocolumn[
+\begin{@twocolumnfalse}
+
+\begin{center}
+{\LARGE\bfseries
+Aplicación de la Teoría del Caos y EDOs en el\\
+modelado de fenómenos meteorológicos
+}
+\end{center}
+
+\vspace{0.8cm}
+
+% Aquí inicia tu abstract
+\end{@twocolumnfalse}
+]
+
+\begin{abstract}
+    Este trabajo analizó la pérdida de predictibilidad en sistemas dinámicos continuos mediante el modelo de convección atmosférica de Lorenz (1963)\cite{strogatz2018}. El objetivo, cuantificar la equivalencia dinámica entre el error de truncamiento numérico y las perturbaciones físicas iniciales bajo dos regímenes de forzamiento térmico: $\rho = 28.0$ y $\rho= 24.0$. Se desarrollaron simulaciones paralelas en Python usando Runge-Kutta de cuarto orden $(rtol = 10^{-9} , atol = 10^{-11} )$ sobre 40 unidades de tiempo, con parámetros fijos $\sigma = 10.0$ y $\beta = 8/3$, comparando una trayectoria de control y una perturbada por $\varepsilon = 10^{-6} $. El Máximo Exponente de Lyapunov se calculó mediante el Algoritmo de Benettin con evolución exacta por exponencial de matriz y descarte del transitorio inicial\cite{benettin1980}. Los resultados muestran comportamientos opuestos. Con $\rho = 24.0$ — por debajo del umbral crítico $\rho \approx 24.74$ — el exponente resultó prácticamente nulo $(\lambda = 0.0099)$, las trayectorias convergieron al mismo punto fijo y la perturbación inicial fue absorbida por el sistema. Con $ \rho = 28.0$, el exponente fue estrictamente positivo $(\lambda = 0.8823)$, con tiempo de Lyapunov de 1.1 unidades, amplificando la perturbación original por un factor de $e^{26} \approx 4.7x10^{11} $ hasta producir trayectorias completamente distintas en $t \approx 29$. Se concluye que el horizonte de predictibilidad no es una limitación tecnológica sino una restricción matemática impuesta por la geometría del atractor, y que el parámetro $\rho$ determina si el sistema amplifica o amortigua cualquier error inicial, estableciendo una barrera fundamental para el pronóstico atmosférico a largo plazo.
+
+\end{abstract}
+
+\section{Introducción}
+Los primeros indicios de la sensibilidad a las condiciones iniciales fueron reportados por Henri Poincaré a finales del siglo $XIX$ con ``El problema de los 3 cuerpos'', pero la Teoría del Caos nació formalmente en 1963 con los trabajos de Edward Lorenz en el modelado atmosférico.
+
+
+Lorenz descubrió que un sistema simplificado de tres ecuaciones diferenciales no lineales presentaba una divergencia exponencial de sus trayectorias ante variaciones infinitesimales en sus datos de entrada. Este comportamiento macroscópico dio origen al concepto del Efecto Mariposa y al modelado de atractores extraños en el espacio de fases $\mathbb{R}^3$.
+
+
+La teoría del caos estudia sistemas dinámicos deterministas cuya evolución puede presentar una alta sensibilidad a las condiciones iniciales. En estos sistemas, el comportamiento está gobernado por leyes estrictamente deterministas; sin embargo, perturbaciones infinitesimales en las condiciones iniciales desencadenan divergencias exponenciales a mediano y largo plazo. Este fenómeno, conocido conceptualmente como el ``efecto mariposa'', transforma variaciones microscópicas en transformaciones macroscópicas, desafiando el paradigma clásico de la predictibilidad absoluta.
+
+
+Comprender las bases teóricas que sustentan este problema es crucial para identificar con precisión matemática los mecanismos que impiden los pronósticos a largo plazo en la ciencia meteorológica. Al analizar el origen de la sensibilidad extrema a las condiciones iniciales, es posible caracterizar la barrera física que sitúa a la meteorología actual frente a un estricto horizonte de predictibilidad finita.
+
+
+A través de este proyecto se examinará la evolución conceptual de este fenómeno, desde la concepción general de las ecuaciones diferenciales ordinarias (EDOs) no lineales hasta la emergencia geométrica de los atractores extraños. Este recorrido teórico permitirá describir de forma rigurosa la transición formal hacia el caos, aportando una perspectiva metodológica integral sobre cómo estas herramientas matemáticas revolucionaron el modelado y la comprensión de los fenómenos atmosféricos modernos.
+
+
+\subsection{Objeto principal}
+ Estudiar los límites de predictibilidad determinista en la dinámica de fluidos atmosféricos, modelados a través del comportamiento caótico del sistema de ecuaciones diferenciales ordinarias de Lorenz. 
+
+\subsection{Objetivos generales}
+\begin{itemize}
+    \item Por medio de las investigaciones analizar la transición hacia el caos y la perdida de predictibilidad a largo plazo de los fenómenos meteorológicos.
+    \item Simular computacionalmente el sistema de EDOs no lineales continuas de Lorenz en Python, con el fin de mostrar el impacto de la sensibilidad extrema a las condiciones iniciales en el horizonte de los pronósticos climáticos, usando ``el exponente de Lyapunov'' para medir cualitativamente el grado de caos en el sistema.
+\end{itemize}
+
+\section{Notación y preliminares}
+En la presente sección se expondrán la notación y los conceptos matemáticos fundamentales utilizados a lo largo del presente trabajo. El propósito principal es establecer un lenguaje sencillo y facilitar la comprensión de los resultados desarrollados en las próximas secciones.
+
+\subsection{Notación}
+
+\begin{itemize}
+    \item $x(t)$, $y(t)$, $z(t)$: variables de estado.
+    \item $\textbf{X}(t) = [x(t), y(t), z(t)]^T$: vector columna que representa el estado continuo de la atmósfera en el tiempo.
+    \item $t$: variable independiente continua que representa el tiempo físico de la simulación.
+    \item $t_n$: punto de tiempo discreto(discretización computacional).
+    \item $\textbf{X(t)}$: abreviación matemática para referirse al estado verdadero en el tiempo discreto $\textbf{X}(t_n)$.
+    \item $\dot{x} = dx/dt$: derivada temporal.
+    \item $f:\mathbb{R}^n \longrightarrow \mathbb{R}^n$: campo vectorial.
+    \item $J(x)$: matriz Jacobiana
+    \item $\lambda$: medidor de caos, máximo exponente de Lyapunov del sistema
+    \item $\| \cdot \|$: norma euclidiana estándar en $\mathbb{R}^3$
+    \item $\sigma$, $\rho$, $\beta$: parámetros escalares fijos del sistema de Lorenz, definidos colectivamente como el vector de parámetros de control $\mu = [\sigma, \rho, \beta]^T$
+\end{itemize}
+
+
+\subsection{Preliminares}
+
+\begin{definition}[Ecuación diferencial ordinaria]
+    Una ecuación diferencial ordinaria (EDO) es una ecuación que relaciona una función desconocida de una variable independiente con una o varias de sus derivadas. En forma general puede escribirse como
+
+\[
+(t,x,x',x'',\ldots,x^{(n)})=0
+\]
+
+
+Cuando la derivada de mayor orden puede despejarse explícitamente, la ecuación puede expresarse como
+
+\[
+x^{(n)}=f(t,x,x',\ldots,x^{(n-1)})
+\]
+
+\end{definition}
+
+\begin{definition}[Sistema dinámico]
+    Un sistema dinámico continuo es un modelo matemático que describe la evolución temporal de un conjunto de variables de estado mediante una ley determinista. En este trabajo se considerarán sistemas autónomos de la forma
+
+\[
+\dot{X}=f(X),
+\]
+
+donde $(X\in\mathbb{R}^{n})$ representa el estado del sistema y $(f)$ es un campo vectorial suficientemente regular.
+\end{definition}
+
+\begin{definition}[Espacio de fases]
+    El espacio de fases es el conjunto de todos los posibles estados del sistema dinámico. Cada punto representa una configuración completa del sistema y la evolución temporal queda representada mediante una trayectoria en dicho espacio.
+\end{definition}
+
+\begin{definition}[Trayectoria u órbita]
+    Se denomina trayectoria u órbita a la curva descrita por la solución de un sistema dinámico en el espacio de fases a medida que transcurre el tiempo.
+\end{definition}
+
+\begin{definition}[Bifurcación]
+    Una bifurcación es el momento exacto en el que un sistema llega a un límite crítico y su comportamiento sufre un cambio drástico e irreversible, pasando de la estabilidad al caos, a la oscilación o a un estado completamente nuevo.
+\end{definition}
+
+\begin{definition}[Punto de equilibrio]
+    Un punto de equilibrio $(X^{*})$ es un estado del sistema para el cual el campo vectorial se anula, es decir,
+\[
+f(X^{*})=0
+\]
+
+En consecuencia, si el sistema inicia en un punto de equilibrio, permanecerá en él para todo instante de tiempo.
+\end{definition}
+
+
+\begin{definition}[Sistema no lineal]
+    Un sistema dinámico es no lineal cuando la función que describe su evolución no satisface el principio de superposición. La presencia de términos no lineales puede generar fenómenos complejos como bifurcaciones, oscilaciones y comportamiento caótico.
+\end{definition}
+
+\begin{definition}[Sensibilidad a las condiciones iniciales]
+    Se dice que un sistema presenta sensibilidad a las condiciones iniciales cuando dos trayectorias que parten de estados iniciales arbitrariamente cercanos se separan rápidamente con el transcurso del tiempo. Esta propiedad constituye una de las características fundamentales de los sistemas caóticos.
+\end{definition}
+
+\begin{definition}[Horizonte de predictibilidad]
+    El horizonte de predictibilidad corresponde al intervalo de tiempo durante el cual las predicciones obtenidas mediante un modelo matemático conservan un nivel aceptable de precisión. En sistemas caóticos este horizonte es finito debido al crecimiento exponencial de pequeñas perturbaciones iniciales.
+\end{definition}
+
+\begin{definition}[Parámetros de control]
+    En el marco de los sistemas dinámicos continuos, los parámetros de control son magnitudes escalares constantes que determinan la configuración ambiental y operativa del campo vectorial, definiendo de forma única la topología y el comportamiento geométrico de las trayectorias en el espacio de fases. En el modelo atmosférico de Lorenz, estos parámetros se agrupan en el vector $\mu = [\sigma, \rho, \beta]^T \in \mathbb{R}^3$ y se definen físicamente a partir de las propiedades hidrodinámicas del fluido.
+
+\end{definition}
+
+\begin{definition}[Maximo Exponente de Lyapunov$(\lambda)$]
+    Es el número que mide qué tan rápido se separan dos soluciones que iniciaron casi idénticas. Si este valor es positivo, significa que el sistema multiplica cualquier error inicial de forma exponencial, actuando como el termómetro matemático que confirma que el sistema es caótico.
+\end{definition}
+
+
+
+\section{Marco teórico}
+
+\subsection{Definición del problema}
+El problema central de esta investigación radica en la perdida inevitable de la predictibilidad a largo plazo de un sistema físico-matemático determinista continua, provocada por la amplificación exponencial de errores infinitesimales introducidos por los métodos de integración numérica.
+
+El análisis de este problema se divide en tres componentes interconectados:
+
+\textbf{1. Limite de predictibilidad caótica:}
+
+El sistema bajo estudio está gobernado por ecuaciones diferenciales ordinarias (EDOs) no lineales de carácter determinista. De acuerdo con el \textit{Teorema de Existencia y Unicidad}(Teorema de Picard-Lindelöf), a cada condición inicial exacta \(\mathbf{x}_{0}\) le corresponde una única solución en el espacio de fases.
+
+Sin embargo, debido a que el sistema opera en un régimen caótico $(\rho = 28.0)$, posee un Máximo Exponente de Lyapunov positivo ($\lambda > 0$). Esta propiedad matemática provoca que cualquier par de trayectorias con una separación inicial microscópica  \(\Vert\delta\mathbf{x}_0\Vert \sim 10^{-6}\) diverjan entre sí a una tasa exponencial dictada por la relación:
+
+\[
+\|\delta \mathbf{x}(t)\|\sim \|\delta \mathbf{x}_{0}\|e^{\lambda t}
+\]
+
+El objetivo matemático es determinar el Horizonte de Predictibilidad (\(t_{\text{max}}\)), definido como el límite de tiempo a partir del cual el estado del sistema ya no guarda relación correlacionada con su condición inicial.
+
+\textbf{2. Error numérico como agente de perturbación:}
+
+Debido a la ausencia de una solución analítica exacta para el sistema de Lorenz, es necesario aproximar sus trayectorias mediante un algoritmo de integración numérica (el método de Runge-Kutta de 4to Orden, RK4). Este proceso introduce en cada paso de tiempo h un Error de Truncamiento Global (\(\epsilon_{\text{num}}\)) proveniente del corte de la Serie de Taylor:
+
+\(\mathbf{x}_{k}^{\text{comp}}=\mathbf{x}_{k}+\epsilon_{\text{num}},\quad \text{donde\ }\epsilon_{\text{num}}=\mathcal{O}(h^{4})\)
+
+En un sistema estable, este error microscópico permanecería acotado dentro de márgenes tolerables. No obstante, en este escenario caótico, el propio error del algoritmo actúa como una perturbación continua que desvía constantemente al vector de estado hacia trayectorias adyacentes divergentes.
+
+\textbf{3. Objetivo de estudio:}
+
+Partiendo de la equivalencia dinámica entre el error de truncamiento del software$(\epsilon_{\text{num}})$ y las variaciones físicas iniciales, se formula la interrogante conductora de este proyecto:
+
+\textbf{\textit{¿Por qué el horizonte de predictibilidad de los fenómenos meteorológicos se encuentra limitado por la sensibilidad a las condiciones iniciales y cómo puede explicarse este fenómeno mediante el exponente de Lyapunov?}}
+
+
+
+Bajo la linealización local que se analiza en secciones próximas, la respuesta a esta pregunta revela una barrera geométrica fundamental. Dado que el horizonte de predictibilidad  se rige de forma logarítmica por la estructura del espacio tangente mediante la relación $t_{max} = \frac{1}{\lambda} ln (a / \| \delta X_0 \|) $, la sensibilidad extrema conduce a que, ante cualquier tentativa de refinar la precisión de las condiciones iniciales o del algoritmo $(\| \delta X_0 \|)$ ofrezca únicamente una extensión marginal del tiempo de pronóstico útil.
+
+A través de la simulación computacional en Python, este estudio delimita cómo la estructura global del atractor de Lorenz muestra una estabilidad topológica robusta en el espacio de fases $\textbf{R}^3$, mientras que analíticamente muestra que las  órbitas locales divergen inevitablemente debido al espectro positivo de Lyapunov, haciendo que la estabilidad local sea inexistente. 
+
+
+\subsection{EDOs. Conceptos dinámicos continuos}
+
+
+En el modelado de fenómenos meteorológicos, la atmósfera se conceptualiza como un sistema dinámico continuo. Esto significa que sus variables de estado (como temperatura, presión y velocidad del viento) no cambian de forma discreta o a saltos, sino que evolucionan como un flujo constante e ininterrumpido en el tiempo. Matemáticamente, este comportamiento se describe mediante un sistema general de Ecuaciones Diferenciales Ordinarias (EDOs) de primer orden de la forma\cite{hirsch2012}:
+
+\begin{equation}
+    \begin{cases}
+        \dot{x_1} = f_1 (x_1, x_2, \dots, x_n) \\
+        \dot{x_2} = f_2 (x_1, x_2, \dots, x_n) \\
+        \vdots \\
+        \dot{x_n} = f_n (x_1, x_2, \dots, x_n)
+    \end{cases}
+\end{equation}
+
+Donde cada $\dot{x_i}$ representa la derivada temporal (\(dx_i/dt\)), es decir, la tasa de cambio instantánea de cada variable respecto al tiempo. Las soluciones de este sistema pueden ser visualizadas geométricamente como trayectorias fluyendo a través de un espacio de fases de \(n\)-dimensiones con coordenadas \((x_1, x_2, \dots, x_n)\). Para simplificar el análisis, el sistema (1) se expresa en su forma vectorial compacta:
+
+\begin{equation}
+    \dot{x}=f(x)
+\end{equation}
+
+
+\begin{itemize}
+    \item Concepto de sistema: El término "sistema" se utiliza aquí bajo el enfoque de la teoría de sistemas dinámicos. No se refiere simplemente a una colección clásica de ecuaciones algebraicas independientes, sino a un conjunto de variables acopladas matemáticamente que coevolucionan y cuyas funciones incógnitas dependen de una variable independiente en común: el tiempo (\(t\)).
+    \item Autonomía temporal: El sistema presentado es autónomo, lo que significa que la función de transición $f(x)$ no depende explícitamente del tiempo. Las fuerzas físicas que gobiernan el sistema permanecen constantes, aunque las variables de estado cambien.
+\end{itemize}
+
+Bajo esta perspectiva, el estado del sistema \(\mathbf{x}\) actúa como una ``partícula imaginaria'' cuyo movimiento continuo en el espacio de fases es guiado por el vector de velocidad $\dot{x}$, definiendo así un campo vectorial. La representación geométrica de este campo es el retrato de fase, herramienta clave para evaluar el comportamiento global del sistema mediante la identificación de sus puntos fijos o de equilibrio ($f(x)=0$). La estabilidad del modelo dependerá de si estos puntos actúan como sumideros (atractores que absorben las trayectorias) o fuentes (repelentes que las desvían).
+
+Sin embargo, en sistemas atmosféricos no lineales, las trayectorias no se estabilizan en puntos fijos ni divergen al infinito, sino que orbitan de forma inestable dentro de geometrías complejas. Es aquí donde cobra relevancia el exponente de Lyapunov. A diferencia de los puntos fijos, que evalúan la estabilidad en coordenadas estáticas del espacio de fases, este exponente cuantifica la inestabilidad de manera dinámica a lo largo de la trayectoria en movimiento, midiendo cómo el error instrumental dispersa el flujo continuo; concepto que se profundizará en las secciones posteriores.
+
+\subsection{No linealidad}
+
+Para comprender la complejidad implicada en el modelo atmosférico es imperativo delimitar la frontera matemática entre un sistema lineal y uno no lineal. La forma vertical de $(1)$ definido como un sistema dinámico continuo, no lineal; si dado sistema fuese lineal, la función de transición $f(x)$ adoptaría la forma de una transformación matricial $Ax$, donde rige de manera estricta el ``Principio de Superposición ''. Desde una perspectiva matemática, un sistema es lineal si cumple con ser homogénea y cumple con la aditividad. Físicamente, la linealidad se traduce en proporcionalidad cualitativa: los efectos son directamente proporcionales a sus causas, el sistema fácilmente se puede descomponer en partes independientes y sus flujo en el espacio de fases evoluciona en trayectorias predecibles, las cuales forman atractores simples como puntos fijos estables o orbitas periódicas cerradas, disipando su energía potencial.
+
+Si un sistema no cumple con esta perspectiva matemática, entonces su comportamiento difiere con la linealidad. El atractor de Lorenz, usado como principal referente, es un ejemplo grato de ello, pues difiere de manera radical la no linealidad, esto debido a que la atmósfera real es un fluido termodinámico acoplado(la atmósfera no es un gas estático ni un fluido simple).
+
+Al traducir $(2)$ a esta dinámica de fluidos, la superposición pierde validez matemática y física. La divergencia surge en que la función $f(x)$ contiene interacciones acopladas del tipo multiplicativo y potencial entre sus variables de estado. En un sistema no lineal, las variables no coevolucionan de manera aislada; es cualitativamente mayor y diferente a la suma de sus componentes, volviéndose un sistema difícil de separar. Este comportamiento elimina la proporcionalidad escalar: variaciones microscópicas en las condiciones iniciales sufren amplificaciones internas no proporcionales a través de bucles de retroalimentación. Así, mientras un sistema lineal amortigua las pequeñas perturbaciones hacia un equilibrio esperado, el sistema no lineal utiliza sus propios términos acoplados como un amplificador que estira y dobla el flujo en el espacio de fases, dando origen a trayectorias aperiódicas, infinitas e impredecibles, dando así, una posible entrada a un caos determinista.
+
+\subsection{Emergencia del Caos}
+El caos es un comportamiento dinámico caracterizado por leyes estrictamente deterministas- es decir, que no tiene comportamientos dictados por el azar o componentes probabilísticas en sus ecuaciones-, pero produce trayectorias complejas, aperiódicas es inherentemente impredecibles a lo largo del tiempo \cite{strogatz2018}. Bajo este concepto, un sistema es capaz de generar su propia aleatoriedad aparente a partir de interacciones internas puramente matemáticas.
+
+Los sistemas puede ser de naturaleza no caótica y caótica, pero para que un sistema se catalogue como tal ciertas condiciones son necesarias. Entre las condiciones se tiene la no linealidad(expuesta en la sección anterior), la cual resulta ser una condición obligatoria, pero que un sistema sea no lineal no garantiza que sea caótico. Para que este caos se de en sistemas continuo, debe satisfacer de forma simultanea esta condición y otras propiedades topológicas y métricas rigurosas\cite{strogatz2018}:
+
+\begin{itemize}
+    \item \textbf{Sensibilidad extrema en las condiciones iniciales:} Dos estados iniciales separados por una distancia extremadamente pequeña $\delta_0$ divergen exponencialmente en el tiempo bajo la ley $\delta (t) \sim \delta_0 e^{\lambda t} $\cite{strogatz2018}. El ritmo de esta separación está dictado por el máximo exponente de Lyapunov ( $\lambda > 0$, el exponente de Lyapunov es el medidor de caos), destruyendo progresivamente la memoria del sistema y fiando un horizonte de predictibilidad estricto\cite{strogatz2018}.
+    \item \textbf{Transitividad topológica:} Esta propiedad  prohíbe que el sistema se subdivida en subregiones aisladas. Si se analiza la evolución de un conjunto abierto de condiciones posibles dentro del espacio de fases, este se deformará y se distribuirá de forma homogénea, intersecando eventualmente con cualquier otra región abierta del sistema a lo largo del tiempo.
+    \item \textbf{Densidad de órbitas periódicas inestables:} El caos posee una estructura interna rígida. El espacio de fases está poblado por conjuntos infinitos y densos de órbitas cíclicas perfectas que son intrínsecamente repulsoras. El flujo dinámico se desplaza saltando perpetuamente entre los vecindarios de este esqueleto invisible, dotando al sistema de su complejidad fractal sin llegar a la estabilidad en ningún momento de su recorrido\cite{strogatz2018}.
+    
+\end{itemize}
+
+\textbf{Restricción dimensional}
+
+La geometría del espacio determina la libertad de movimiento de las trayectorias. El teorema de \textit{Poincaré-Bendixson} impone una restricción física esencial para los sistemas continuos gobernados por ecuaciones diferenciales: el caos es matemáticamente imposible en dimensiones menores a tres($n<3$).
+
+En un espacio bidimensional($n=2$), el principio de unicidad de las soluciones impide que las trayectorias continuas se crucen o se auto-intersequen en el plano. Esta condición hace que las trayectorias tengas su destino final en puntos de equilibrio estáticos o ciclos limites periódicos simples. Cuando un sistema pasa a una tercera dimensión tiene la libertad de moverse en distintas direcciones sin cruzarse o interesecarse con otras trayectorias o consigo mismas, así el flujo gana la libertad espacial necesaria para estirarse, doblarse y confinarse infinitamente en un volumen finito sin tocarse entre si jamas. Así, dicha ruptura geométrica es el escenario exacto que permite la existencia de atractores extraños(Atractor de Lorenz).
+
+\subsection{Atractor de Lorenz}
+ 
+
+\textbf{Modelo de Lorenz}
+
+
+El caos en el modelo de Lorenz no se desarrolla en un lugar geográfico, sino en una región específica de su espacio de fases matemático, y bajo condiciones térmicas muy particulares de la atmósfera.
+
+En la dinámica no lineal y la teoría del caos, ver con una lupa las 3 EDOs  de Lorenz para identificar exactamente dónde se esconde el motor que genera el caos, para poder de esa manera identificar si existe una estructura adyacente o no, y qué es lo que lo determina si la tiene o no.
+
+Antes de llegar al modelo que determina este atractor extraño, el fenómeno de ``La Convección de Rayleig-Bernard'' dio como resulta las ecuaciones de Navier-Stoke, fenómeno en el cual una capa de la atmósfera es calentada por debajo(por la superficie de la tierra) y enfriada por arriba(por el espacio), donde el aire caliente(mas ligero) tiende a subir y el aire frio(mas denso) tiende a bajar, creando  cilindros o rodillos de rotación del aire. 
+
+%Las ecuaciones de Navier-Stoke son el resultado de un fenómeno llamado ``Convección de Rayleigh-Bernard'': un fenómeno atmosférico en el cual una capa de esta misma es calentada por debajo(por la superficie de la tierra) y enfriada por arriba(por el espacio), donde el aire caliente(mas ligero) tiende a subir y el aire frio(mas denso) tiende a bajar, creando así, cilindros o rodillos de rotación del aire. 
+
+Las ecuaciones matemáticas resultantes de la Convección de Rayleig-Bernard, las cuales gobiernan los fluidos atmosféricos(ecuaciones de Navier-Stokes) fueron simplificadas por Edward Lorenz. Las redujo en solo 3 EDOs no lineales acopladas con el tiempo, formado así el sistema\cite{lorenz1963deterministic}:
+
+\begin{equation}
+    \begin{cases}
+        \frac{dx}{dt} = \sigma (y-x) \\
+        \frac{dy}{dt} = x(\rho - z) -y \\
+        \frac{dz}{dt} = xy - \beta z
+    \end{cases}
+\end{equation}
+
+
+donde cada una de las variables en el espacio 3D tiene un significado físico, con $x$ como variable de intensidad de la convección, $y$ el gradiente de la temperatura horizontal y $z$ como la variable de la distorsión de la temperatura vertical. Y los parámetros físicos $\sigma$ es numero de Prandtl, viscosidad del aire, $\rho$ numero de Rayleig, calentamiento de la atmósfera, y $\beta$ la geometría de la capa atmosférica.
+
+Entonces, los términos $xz$ y $xy$ son acoplamientos no lineales de tipo cruzado. Significa que el cambio en la temperatura horizontal $(y)$ depende de la multiplicación directa entre la velocidad del aire $(x)$ y la distorsión térmica vertical $(z)$.
+
+El sistema de Lorenz cumple con todos los mecanismos matemáticos y físicos expresados anteriormente, por ello es un sistema caótico.
+
+\subsection{Discretización temporal del modelo de Lorenz}
+
+El sistema de ecuaciones de Lorenz parte de ser un modelo no lineal, donde el tiempo en el sistema transcurre de manera continua, es decir, el tiempo fluye de manera suave e ininterrumpidamente, sin saltos. 
+
+Para los fines computacionales el sistema no puede permanecer en su estado continuo, por ello existen métodos numéricos que discretizan estos sistemas. Algunos de ellos son mejores para sistemas dinámicos con EDOs no lineales, como lo es en este problema. Uno de los métodos numéricos más utilizados para integrar sistemas dinámicos no lineales es el método explicito de Runge-Kutta de cuarto orden (RK4), pues este es capaz de preservar la expansión de la serie de Taylor  hasta la cuarta potencia($ O(\Delta t^4)$). La garantía de la eficiencia del RK4 parte del algoritmo, que a diferencia de los demás, calcula 4 derivadas diferentes en distintos puntos del paso del tiempo, haciendo la predicción del tiempo futuro mas precisa.
+
+Una breve descripción del método para el sistema escribiendo las EDOs en su forma $(2)$, donde $X_n = (x_n,y_n,z_n)$ es el estado en el instante actual n. Para que avance un paso del tiempo  finito $\Delta t$ hacia el siguiente estado discreto $X_{n+1}$, el algoritmo calcula secuencialmente los vectores pendientes $(k_1,k_2,k_3,k_4)$:
+
+\begin{equation*}
+    \begin{aligned}
+        k_1 &= f(t_n,X_n) \\
+        k_2 &= f(t_n + \frac{\Delta t}{2},X_n + \frac{\Delta t}{2} k_1) \\
+        k_3 &= f(t_n + \frac{\Delta t}{2},X_n + \frac{\Delta t}{2} k_2) \\
+        k_4 &= f(t_n + \Delta t,X_n + \Delta t k_3) 
+    \end{aligned}
+\end{equation*}
+
+
+Las pendientes $k_2$ y $k_3$ tienen doble peso porque representan el comportamiento del fluido en el punto medio del intervalo y el estado nuevo discreto de la atmósfera resultante de ello es el siguiente:
+
+\begin{equation*}
+    X_{n+1} = X_n + \frac{\Delta t}{6} (k_1 + 2k_2 + 2k_3 + k_4)
+\end{equation*}
+
+Como el sistema de Lorenz tiene 3 EDOs acopladas, en cada paso del bucle temporal las componentes de los vectores $k$ se calcularan de forma explicita para las 3 variables. 
+
+
+
+Este algoritmo de cuarto orden reduce drásticamente el error numérico acumulado por iteración, aislando de forma efectiva las perturbaciones dinámicas reales originadas por el error instrumental inicial.
+
+Aunque el método de RK4 tenga una alta precisión, la transición del flujo continuo a su entorno discreto inevitablemente da lugar a un error de truncamiento. En el contexto del problema ese error tiene una implicación epistemológica severa: pues actúa de manera al equivalente del error instrumental. En un caso en donde los sensores físicos del mundo real fuesen perfectos y ese error instrumental inicial fuera estrictamente cero, el error de truncamiento del computador inyectaría de manera interna una perturbación infinitesimal al sistema. Esto apunta al exponente de Lyapunov, pues esa diferencia numérica imperceptible se amplificará exponencialmente con el paso del tiempo, dando paso a la decadencia del horizonte de predictibilidad de la ciencia actual. 
+
+\subsection{Linealización local del modelo de Lorenz}
+Si bien la simulación numérica del flujo atmosférico requiere preservar la no-linealidad estricta del sistema mediante métodos como el Runge-Kutta de 4.º orden (RK4), el estudio analítico de la estabilidad y la propagación de perturbaciones —tales como el error instrumental— exige un enfoque matemático distinto: la linealización local.
+
+Para analizar la estabilidad local de un punto fijo $(x*,y*,z*)$, se introduce una perturbación infinitesimal representada por el vector $u(t) = (u,v,w)^T$, de tal manera que:
+
+\begin{equation*}
+    \begin{aligned}
+        x(t) &= x* + u(t) \\
+        y(t) &= y* + v(t) \\
+        z(t) &= z* + w(t)
+    \end{aligned}
+\end{equation*}
+denotadas como las componentes de dicha perturbación en los puntos fijos. Para ver si dicha alteración crece o decae se necesita derivar las ecuaciones diferenciales de $u$, $v$ y $w$. Tomamos la primer ecuación no lineal del sistema de Lorenz:
+
+\[  \dot{y} = f_2(x,y,z) = x\rho -xz -y  \]
+ 
+Sin perder el hecho de que la función está siendo evaluada en el punto fijo, $f_2(x*,y*,z*)= 0$. Siguiendo con la linealización, con el uso de la serie de Taylor multivariada para encontrar las nuevas ecuaciones diferenciales alrededor de los puntos fijos, se tiene lo siguiente\cite{Haberman1998}:
+
+\begin{equation*}
+    \begin{aligned}
+        \dot{v} &= \dot{y} \\
+        \dot{v} &= f_2(x+u, y*+v, z*+w) \\
+        \dot{v} &= f_2(x*,y*,z*) + \frac{\partial f_2}{\partial x}\Big|{}_{*}u +  \frac{\partial f_2}{\partial y}\Big|{}_{*}v + \frac{\partial f_2}{\partial z}\Big|{}_{*}w  + O(-uw) \\
+        \dot{v} &= \frac{\partial f_2}{\partial x}\Big|{}_{*}u +  \frac{\partial f_2}{\partial y}\Big|{}_{*}v + \frac{\partial f_2}{\partial z}\Big|{}_{*}w + O(-uw)
+    \end{aligned}
+\end{equation*}
+Cuando se aplica la serie de Taylor a las EDOs no lineales, realmente lo que se hace  geométricamente es trazar un plano perfecto liso que toca la curva exactamente en el punto fijo.  
+
+Las derivadas parciales exactas de la ecuación $\dot{y}$ evaluadas en el punto fijo:
+
+\begin{equation*}
+    \begin{aligned}
+        \frac{\partial f_2}{\partial x} &= \rho -z* \\
+        \frac{\partial f_2}{\partial y} &=  -1 \\
+        \frac{\partial f_2}{\partial z} &= -x* \\
+    \end{aligned}
+\end{equation*}
+
+El termino de orden mayor involucra productos en las perturbaciones( $-uw$). Como $u$ y $w$ son infinitesimales, el producto resultante es prácticamente cero, por eso desaparece y al truncar la serie de  Taylor, el resultado es el siguiente:
+
+\[
+\dot{v} \approx (\rho -z*)u-v-x*w
+\]
+Como el numero resultante de  $-uw$ es absurdamente pequeño, no afecta en absoluto el comportamiento del sistema inicial.
+
+Todo esto sucede de exactamente la misma manera para las EDOs resultantes del sistema, y así se encuentra el valor de la matriz Jacobiana $(J)$, la cual va a determinar el comportamiento de la estructura adyacente:
+
+$$
+\begin{pmatrix} 
+    \dot{u} \\ 
+    \dot{v} \\ 
+    \dot{w} 
+\end{pmatrix} 
+\approx 
+\begin{pmatrix} 
+    -\sigma & \sigma & 0 \\ 
+    \rho - z^{*} & -1 & -x^{*} \\ 
+    y^{*} & x^{*} & -\beta 
+\end{pmatrix} 
+\begin{pmatrix} 
+    u \\ 
+    v \\ 
+    w 
+\end{pmatrix}
+$$
+
+Al evaluar un punto fijo real (por ejemplo, sustituyendo el origen \((0,0,0)\)), la matriz se llena de números fijos. Esos números fijos se convierten en autovalores.
+
+Este mapa plano, la matriz Jacobiana permite caracterizar la estabilidad local del equilibrio, si la partícula de prueba será succionada hacia el punto fijo (estabilidad local) o si será repelida con violencia hacia las alas del atractor extraño, dando inicio al caos\cite{strogatz2018}.
+
+\subsection{Puntos fijos y Espacio de fases}
+\textbf{Espacio de fases} 
+
+En el modelo de Lorenz, el espacio de fase es la herramienta en $3D$ continua con ejes coordenados $(X,Y,Z)$\cite{strogatz2018}.
+
+\begin{itemize}
+    \item Cada punto en el espacio de fases representa una configuración meteorológica instantánea de la atmósfera.
+    \item El campo vectorial (1) genera un ``flujo'' continuo. Las trayectorias se van moviendo en el espacio de fases como partículas arrastradas por corrientes fluidas con el tiempo. 
+\end{itemize}
+
+La garantía que por cada punto pase una sola trayectoria, impidiendo que se crucen o colisiones es del siguiente teorema:
+
+\begin{teorema}[Teorema de existencia y unicidad]
+Considere el problema de valor inicial $\dot{x} = f(x)$, $x(0)= x_0$. Suponga que $f$ es continua y que todas sus derivadas parciales $\frac{\partial f_i}{\partial x_j}$, $i,j = 1,\dots, n$, son continuas para $x$ en algún conjunto contexto abierto $D\subset \mathbb{R}^n$. Entonces para $x_0 \in D$, el problema de valor inicial tiene una solución $x(t)$ en algún intervalo de tiempo $(-\tau,\tau)$ sobre $t=0$, y la solución única. 
+\end{teorema}
+
+Si las funciones del sistema de EDOs son matemáticamente suaves y continuas (técnicamente, si sus derivadas parciales son continuas, cumpliendo la condición de Lipschitz)\cite{lorenz1963deterministic}, el teorema garantiza dos cosas para cualquier punto inicial en el espacio de fases:
+
+\begin{itemize}
+    \item Existencia: Existe una trayectoria que pasa por ese punto (el sistema siempre tiene un futuro).
+    \item Unicidad: Existe una y solo una trayectoria que pasa por ese punto. No hay dos caminos posibles partiendo exactamente del mismo lugar.
+\end{itemize}
+
+\textbf{Puntos fijos}
+
+Los puntos fijos (también llamados puntos de equilibrio o estados estacionarios) son aquellos lugares en el espacio de fases donde el sistema se detiene por completo.
+
+Matemáticamente, se hallan igualando las tasas de cambio a cero:
+
+\[\frac{dx}{dt} = 0, \frac{dy}{dt} = 0, \frac{dz}{dt} = 0\]
+
+Los puntos fijos pueden ser de dos tipos:
+\begin{itemize}
+    \item Puntos fijos estables(atractores o sumideros, se acercan).
+    \item Puntos fijos inestables(repelentes o fuentes, se alejan).
+\end{itemize}
+
+
+El equilibrio del sistema será estable si todas sus perturbaciones lo suficientemente pequeñas se contraen amortiguándose en el tiempo, de lo contrario el equilibrio es inestable si cualquier perturbación, desde la mas pequeña, crece con el tiempo.
+
+En los puntos de equilibrio suele suceder que la estabilidad puede ser local o global. En el caso del modelo de Lorenz y la teoría del caos, sus puntos fijos pueden ser inestables o estables localmente, esto dependerá estrictamente de los parámetros de control.
+
+Al resolver este sistema algebraico, la estructura del espacio de fases queda determinada por el parámetro de control \(\rho \) (calentamiento inferior): 
+
+\begin{itemize}
+    \item  \textbf{Origen 0}(0,0,0): Representa el estado físico de conducción térmica pura (el aire está completamente quieto, el calor sube sin mover el fluido). Este punto existe para cualquier valor de \(\rho \).
+    \item \textbf{Los Puntos de Convección (\(C^{+}\) y \(C^{-}\))}: Cuando el calentamiento supera el umbral inicial (\(\rho > 1\)), el origen se vuelve inestable y nacen por bifurcación dos nuevos puntos fijos simétricos:
+    \begin{itemize}
+        \item \(C^{+}=\left(\sqrt{\beta (\rho -1)},\sqrt{\beta (\rho -1)},\rho -1\right)\)
+        \item \(C^{-}=\left(-\sqrt{\beta (\rho -1)},-\sqrt{\beta (\rho -1)},\rho -1\right)\)
+    \end{itemize}
+\end{itemize}
+
+Lo que sucede con los puntos $C^+$ y $C^-$ cuando $\rho < 1$, es que básicamente no existen, pues los términos de la matriz Jacobiana serian imaginarios. Por ejemplo, si $\rho =0.5$, implica que $\sqrt{\beta(\rho -1)}=\sqrt{-0.5\beta}$. El espacio de fase real $\mathbb{R}^3$ no pueden existir puntos imaginarios, pero el sistema de Lorenz sigue existiendo perfectamente en estos valores de $\rho$.
+
+Algo diferente sucede cuando $\rho=1$, se convierte en el punto fijo en el origen $(0,0,0)$, este fenómeno es conocido como la bifurcación de Pitchfork supercritica. Aquí $C^+$ y $C^-$ colisionan con el origen manera directa y el origen se vuelve inestable, entonces nacen dos nuevos puntos fijos estables que representan la rotación continua del aire.
+
+Lo interesante sucede cuando se supera mínimamente el umbral $\rho>1$, termino con raíz en los puntos se vuelve positivo y los puntos $C^+$ y $C^-$ emerge del origen, comienzan a viajar simétricamente en las direcciones opuestas del espacio de fase conforme $\rho$ aumenta. Aquí surge una pregunta importante:
+
+\textbf{¿Que sucede con $\rho>1$?}
+
+
+Antes de iniciar el caos, en el intervalo $1<\rho<\rho _h = 24.74$, los puntos $C^+$ y $C^-$ son localmente estables, pues todos sus autovalores tienen partes reales negativas. Pero conforme $\rho$ crece rápidamente, los autovalores $\lambda_2$ y $\lambda_3$ se vuelven conjugados complejos con parte real negativa, mientras que el $\lambda_1$ sigue siendo real y negativo. Los puntos fijos siguen siendo focos estables(sumideros espirales) mientras se mantenga en el intervalo $1<\rho<\ 24.74$. 
+
+El valor de quiebre sucede en la Bifurcación de Hopf subcrítica, donde $\rho $ alcanza el calentamiento critico exacto;$\rho = \frac{\sigma(\sigma+\beta +3)}{\sigma - \beta + 1}$ (con $\sigma=10$ y $\beta = \frac{8}{3}$), dando el resultado de $\rho \approx 24.74$. En ese momento exacto, el espectro de los autovalores es:
+
+\begin{itemize}
+    \item $\lambda_1 = -(\sigma + \beta +1)$ (sigue siendo un numero real negativo).
+    \item $\lambda_{2,3} = \pm{iw}$ (el termino real se vuelve completamente cero).
+\end{itemize}
+
+Cuando los autovalores complejos dejan de tener parte real, la estabilidad local se rompe por completo. Las trayectorias adyacentes orbitan en círculos perfectos alrededor del los puntos fijos sin alejarse ni acercarse. 
+
+
+\subsection{La transición al caos: Persecución de un estado inestable}
+
+El caos se desarrolla precisamente cuando estos puntos fijos pierden su capacidad de ``atraer'' a las trayectorias, lo que comienza a suceder en la bifurcación de Hopf subcrítica. Al superar el umbral crítico y situarse en el valor asignado por Lorenz($\rho = 28$), la parte real de los autovalores complejos cruza el eje imaginario y se vuelve estrictamente positiva.
+
+\begin{itemize}
+    \item $\lambda_1 \approx -14.57  $
+    \item $\lambda_{2,3} = 0.094 \pm{10.19 i}$ 
+\end{itemize}
+
+
+Esta combinación de los autovalores en el régimen caótico es la que esculpe físicamente el atractor extraño:
+
+\begin{itemize}
+    \item El auto-valor $\lambda_1$ es un negativo bastante grande;  su tamaño actúa como una fuerte contracción en esa dirección del espacio de fases, obligándola a vivir confinada en un plano bidimensional ultrafino. Es la manifestación de la disipación global.
+    \item Los $\lambda_{2,3}$ con su parte real positiva hace que los focos estables en los puntos $C^+$ y $C^-$ hayan pasado a ser focos inestables. Esto sucede cuando la trayectoria se acerca a una de las alas del atractor, su parte real positiva la empuja exponencialmente hacia afuera, mientras que su parte compleja la obliga a enrollarse, haciendo que la espiral crezca en cada giro hasta que el sistema provoca la separación de las trayectorias. 
+\end{itemize}
+
+Como el sistema se vuelve completamente caótico, la sensibilidad a las condiciones iniciales sucede aquí. Si colocamos una condición inicial cerca de $C^+$, comienza a enrollarse hacia afuera, alejándose. Cuando la espiral crece demasiado, los términos no lineales cumplen sus función en el espacio de fases, la atrapan y la arrojan hacia $C^-$, entonces el ciclo se vuelve a repetir infinitas veces, donde las trayectorias trazadas por las partículas siguen oscilando entre esos puntos fijos.  
+
+
+\subsection{Análisis de Datos: El Exponente de Lyapunov}
+
+Para entender el caos las características fundamentales son esenciales, pero para determinar si un sistemas es caótico no basta con conocer estos fundamentos, pues para ello, es necesario hacer el uso de otras herramientas como los ``Métodos para identificar caos''. 
+
+Entre estos métodos se encuentra el Exponente de Lyapunov, el cual mide la tasa de divergencia de las trayectorias cercanas, donde un exponente positivo indica caos. Es decir, en dos trayectorias que inician extremadamente cerca divergen rápidamente tomando dos futuros totalmente diferentes, el exponente de Lyapunov mide matemáticamente esa separación.
+
+El Exponente de Lyapunov (\(\lambda \)) es la medida matemática cuantitativa del caos. No define si un sistema es complejo o curvo; mide específicamente la tasa promedio de pérdida de información determinista o la velocidad a la que el sistema ``olvida''  sus condiciones iniciales.
+
+Imagine dos estados atmosféricos idénticos en un espacio de fases, separados únicamente por una perturbación microscópica inicial \(\delta _{0}\) (provocada por el error de redondeo de la computadora o la imprecisión de un sensor térmico). Al dejar que el flujo continuo de las EDOs actúe a lo largo del tiempo \(t\), la distancia futura entre ambas trayectorias adyacentes, \(\delta(t)\), evoluciona siguiendo una ley de crecimiento exponencial:
+\[
+\|\delta (t)\|\approx \|\delta _{0}\|e^{\lambda t}
+\]
+
+Al despejar el exponente \(\lambda \) mediante el límite formal, obtenemos su definición matemática estricta:
+
+\[
+\lambda =\lim _{t\rightarrow \infty }\lim _{\|\delta _{0}\|\rightarrow 0}\frac{1}{t}\ln \frac{\|\delta (t)\|}{\|\delta _{0}\|}
+\]
+
+Dado que el modelo meteorológico de Lorenz es un espacio tridimensional, el sistema no tiene un solo exponente, sino un Espectro de Lyapunov compuesto por tres valores \((\lambda_1, \lambda_2, \lambda_3)\), donde cada uno gobierna la dinámica de un eje coordenado del espacio de fases.
+
+El exponente de Lyapunov permite conocer otro dato interesante para comprender la divergencia de las trayectorias, y este es ``el tiempo de Lyapunov'', el cual se da de la siguiente manera:
+
+\[
+t_{\lambda} = 1/\lambda
+\]
+
+Este tiempo es el que marca el tiempo característico en que cualquier error inicial se multiplica por $e^{t_{\lambda}} $, es decir, la perturbación infinitesimal de la condición inicial $\epsilon$. Este error crece exponencialmente desde que inicia pero es imperceptible por el valor del tiempo de Lyapunov.
+
+\subsubsection{Algoritmo de Benettin para el cálculo de \texorpdfstring{$\lambda$}{lambda}}
+
+
+Si bien la definición formal del Exponente de Lyapunov establece un 
+límite cuando $t \to \infty$ y $\|\delta_0\| \to 0$, su cálculo 
+computacional directo es inviable: el vector de perturbación crece 
+exponencialmente y desborda la capacidad numérica de la computadora 
+en pocos pasos. Para resolver este problema, Benettin 
+\cite{benettin1980} propusieron un algoritmo iterativo basado en la 
+renormalización periódica del vector de perturbación en el espacio 
+tangente.
+
+El procedimiento opera de la siguiente manera. Dado un estado inicial 
+$X_0$ y un vector de perturbación $w_0$ normalizado ($\|w_0\| = 1$), 
+en cada paso de tiempo $dt$ el algoritmo ejecuta tres operaciones:
+
+\textbf{1. Avance de la trayectoria principal.} El estado $X_n$ se 
+integra un paso $dt$ mediante Runge-Kutta de cuarto orden, obteniendo 
+el estado siguiente $X_{n+1}$:
+\begin{equation}
+    X_{n+1} = \text{RK4}(X_n,\, dt)
+\end{equation}
+
+\textbf{2. Evolución exacta del vector tangente.} En lugar de usar la 
+aproximación de Euler de primer orden $w + J \cdot w \cdot dt$ ---que 
+acumula error significativo en miles de pasos--- se emplea la solución 
+exacta de la ecuación variacional lineal mediante el exponencial de 
+matriz evaluado en el estado siguiente $X_{n+1}$:
+\begin{equation}
+    w_{n+1} = e^{J(X_{n+1})\cdot dt} \cdot w_n
+\end{equation}
+donde $J(X_{n+1})$ es la Matriz Jacobiana analítica del sistema 
+evaluada en el estado siguiente. Esta evaluación en $X_{n+1}$ y no 
+en $X_n$ es fundamental: el vector tangente debe evolucionar con la 
+geometría local del punto al que acaba de llegar la trayectoria, no 
+del punto que acaba de abandonar.
+
+\textbf{3. Renormalización y acumulación.} Se mide la norma del vector 
+evolucionado $\|w_{n+1}\|$, que representa el factor de expansión 
+local en ese paso. Se acumula su logaritmo y se renormaliza el vector 
+a norma unitaria para el paso siguiente:
+\begin{equation}
+    \lambda \;\approx\; \frac{1}{N \cdot dt} 
+    \sum_{n=1}^{N} \ln \|w_{n+1}\|, 
+    \qquad 
+    w_{n+1} \leftarrow \frac{w_{n+1}}{\|w_{n+1}\|}
+\end{equation}
+
+Para garantizar que la medición se realice únicamente sobre el atractor 
+y no durante la fase transitoria de aproximación hacia él, los primeros 
+1000 pasos son descartados antes de comenzar la acumulación. Esto 
+elimina el sesgo que introduciría integrar desde un punto fuera del 
+atractor, especialmente relevante cerca del umbral crítico donde la 
+convergencia de $\lambda$ es más lenta.
+
+El promedio acumulado $\lambda(t)$ converge hacia el Máximo Exponente 
+de Lyapunov conforme $N \to \infty$. 
+
+%Para medir la distancia futura de  ambas trayectorias, el tiempo de Lyapunov se convierte en un eje importante, pues este va a ir midiendo donde sera la separación después de pasar por ese horizonte, el cual en principio puede ser imperceptible, pero a lo largo del tiempo su crecimiento exponencial se a haciendo notar en la inevitable divergencia de las trayectorias.
+
+
+\section{Análisis y discusión de Resultados}
+
+
+Par validar experimentalmente el problema y evaluar la equivalencia entre el error de truncamiento numérico y las perturbaciones en las condiciones iniciales, se implementan dos simulaciones paralelas continuas de sistema de Lorenz en el entorno de desarrollo Python. Ambas operaciones serán bajo el régimen caótico, es decir, con los parámetros de control pasado el umbral, causando que el sistema genere caos, definido por el vector $\mu = [\sigma = 10.0,\rho = 28.0, \beta = 8/3 ]^T $; en las próximas simulaciones los parámetros de control estarán sobre el umbral caótico, antes de pasar este mismo, así poder ver el comportamiento en esos valores. 
+
+Los experimentos se estructuran a partir de dos escenarios con un horizonte temporal total de $T=40$, y una discretización base de $h=0.01$.
+
+Tomando dos atmósfera con distintas condiciones iniciales, haciendo énfasis en la variación microscópica que separa estas dos condiciones iniciales de ser la misma, se tiene: 
+
+\begin{itemize}
+    \item[1.] \textbf{Atmósfera A:}(Trayectoria de control) Inicializada en el vector de estado exacto \(\mathbf{X}_A(0) = [0.0, 1.0, 0.0]^T\).
+    \item[2.] \textbf{Atmósfera B:}(Trayectoria perturbada) Inicializada con una variación microscópica equivalente a una escala de incertidumbre instrumental en el gradiente térmico horizontal, definido \(\mathbf{X}_B(0) = [0.0, 1.0  + 10^{-6} , 0.0]^T\).
+\end{itemize}
+
+Para el inicio de la fase experimental, se determinan las condiciones iniciales controladas y perturbadas, y se inyecta el vector de parámetros de control incrementando sus componentes hasta transitar más allá del umbral caótico. Las condiciones iniciales de ambas atmósferas después de la primera simulación no se alteraran hasta llegar al último experimento.  
+
+
+
+\subsection{Experimento 1:}
+
+El primer experimento consiste en simular el sistema de Lorenz bajo los parámetros clásicos de 1963 $(\sigma =10.0, \rho =28.0, \beta =8/3) $ con el objetivo de medir el exponente máximo de Lyapunov ($\lambda$) y verificar de forma simultánea e independiente la presencia de caos determinista mediante la divergencia entre dos trayectorias con condiciones iniciales infinitesimalmente distintas:
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+ & $x(0)$ & $y(0)$ & $z(0)$ & $\sigma$ & $\rho$ & $\beta$ \\
+\hline
+$A$ & 0 & 1 & 0 & 10.00 & 28.00 & $8/3$ \\
+\hline
+$B$ & 0 & $1+10^{-6}$ & 0 & 10.00 & 28.00 & $8/3$ \\
+\hline
+\end{tabular}
+\vspace{0.2cm} 
+\caption{Valores relevantes en el experimento 1.}
+\label{tab:condiciones_iniciales}
+\end{table}
+
+Se integraron dos trayectorias — A con estado inicial (0, 1, 0) y B con estado inicial $(0, 1+10^{-6} , 0)$ — durante 40 unidades de tiempo usando Runge-Kutta de orden 4 con tolerancias estrictas $(rtol=10^{-9} , atol=10^{-11}
+)$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Atractor 1.png}
+    \caption{Atractor de Lorenz con los parámetros de control bajo el régimen caótico.}
+    \label{figura1}
+\end{figure}
+
+Entre los datos interesante arrojados en  al figura \ref{figura2} se obtuvo la diferencia entre el tiempo de Lyapunov $(T =1/\lambda \approx 1.1 )$ y el horizonte de predictibilidad, donde la evolución de las trayectorias mostró una separación en el tiempo $t \approx 29 $.
+
+En la gráfica, la linea que marca $T\approx1.1$ como el tiempo característico en que cualquier error inicial se multiplica por el número $e^T $, es decir, la perturbación dada en la condición inicial, terminada como $\varepsilon$. El error crece exponencialmente desde el primer instante, pero es invisible en el gráfico hasta alcanzar el tamaño del atractor (en $  \approx 20  $ unidades en $X$). Lo cual ocurre mucho después de $T\approx 1.1$, el error $\approx 10^{-6}  $x$e^{1.1} \approx 2.7e^{-6} $ .
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Evolucion temporal de x 1.png}
+    \caption{Evolución temporal de $X$ en ambas trayectorias.}
+    \label{figura2}
+\end{figure}
+
+La figura \ref{figura2} también muestra el horizonte de predictibilidad práctico que es el tiempo que tarda el error en crecer desde $\varepsilon$ hasta el tamaño típico del atractor. Resulta de la distancia entre la trayectoria A y B cuando se aproxima a 1. El cual en $\approx 15.6$ es el valor de tiempo teórico para que esa distancia alcance el valor de 1. Pero por iniciar en su valor extremadamente pequeño esta separación comienza a ser perceptible en $\approx 29$ unidades de tiempo, aunque las trayectorias comienzan a separarse desde el tiempo $t=0$.
+
+Tanto el tiempo de Lyapunov como el tiempo practico del horizonte de predictibilidad están relacionados, pues son necesarios para que el error inicial se amplifique hasta hacerse perceptible: dado el tiempo visible $t_v = 29$ y $T = 1.1$, se tiene $29/1.1 \approx 26$ unidades de tiempo. Esto significa que el error se multiplico por $e^{26} \approx 4.7 $x$10^{11} $, mostrando que la perturbación original de $\varepsilon = 10^{-6} $ se amplifico mas de $470$ mil millones de veces antes de ser visible en la gráfica. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Lyapunov 1.png}
+    \caption{Convergencia del exponente de Lyapunov, midiendo el caos entre ambas trayectorias. }
+    \label{figura3}
+\end{figure}
+ De forma paralela, en la figura \ref{figura3} el exponente de Lyapunov se calculó mediante el algoritmo de Benettin con evolución exacta del vector de perturbación usando exponencial de matriz, descartando los primeros 1000 pasos como transitorio para garantizar que la medición se realizara únicamente sobre el atractor y no durante la fase de aproximación hacia él.
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{distancia 1.png}
+    \caption{Divergencia logarítmica entre las dos trayectorias A y B a lo largo del tiempo.}
+    \label{figura4}
+\end{figure}
+
+La figura \ref{figura4} muestra el logaritmo natural de la distancia entre las dos trayectorias A y B a lo largo del tiempo. Con esta gráfica se confirma de manera visual e independiente el valor del exponente de Lyapunov. 
+ 
+Aquí, la curva naranja muestra su inicio en $-13.8 \approx log(1x10^{-6} )$ que es el error de perturbación $\varepsilon$ dentro de $log$. Además, se aprecia que partiendo de este punto, comienza a subir de forma irregular, así como se vio en la figura \ref{figura2}, primero parece todo normal y después el ruido comienza a aumentar con tendencia a llegar $t\approx 30$, donde la curva que se forma ya deja de subir y aparentemente se aplana. Esto significa que A y B han alcanzado el tamaño máximo del atractor y ya no pueden alejarse más. Esto no quiere decir que las trayectorias se van a encontrar de nuevo, lo que significa es que el atractor es de dimensión finita y no hay mas espacio para divergir. Así, los futuros de ambas trayectorias son puntos completamente distintos e impredecibles.
+
+\subsection{Experimento 2}
+
+Otro resultado interesante se da cuando las trayectorias muestran un atractor que al parecer su régimen caótico no es muy evidente. El cambio que se realizo para este experimento fue unicamente en su parámetro de control $\rho$. Este cambio resulta de la ``bifurcación de Hopf subcrítica'', donde este parámetro se cambia a un valor que se encuentra antes de esta misma, en el cual se vera un atractor completamente diferente y un exponente que siempre dicta el caos. Así, los resultados parten de la siguiente tabla:
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+ & $x(0)$ & $y(0)$ & $z(0)$ & $\sigma$ & $\rho$ & $\beta$ \\
+\hline
+$A$ & 0 & 1 & 0 & 10.00 & 24.00 & $8/3$ \\
+\hline
+$B$ & 0 & $1+10^{-6}$ & 0 & 10.00 & 24.00 & $8/3$ \\
+\hline
+\end{tabular}
+\vspace{0.2cm} 
+\caption{Valores relevantes en el experimento 2.}
+\label{tab:condiciones_iniciales_2}
+\end{table}
+
+Lo primero que se aprecia en la figura \ref{figura5} es un cambio drástico a diferencia de la figura \ref{figura1}. Con $\rho = 24.0$ el sistema está por debajo del umbral de caos, por lo que las trayectorias ya no dibujan un atractor extraño de mariposa. En cambio, aparentemente convergen hacia uno de los puntos fijos estables del sistema, $C^+$ y $C^-$. Las trayectorias A y B que parten infinitesimalmente separadas, terminan superpuestas porque ambas son atraídas hacia el mismo punto fijo. No hay sensibilidad en las condiciones iniciales. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Atractor 2.png}
+    \caption{Atractor con los parámetros de control que no pasan el umbral caótico, antes de la bifurcación de Hopf subcrítica.}
+    \label{figura5}
+\end{figure}
+
+
+En la figura \ref{figura6} las trayectorias A y B son completamente indistinguibles durante todo el intervalo de tiempo de $t=0$ hasta $t=40$. No hay separación en ningún momento. Ambas oscilan inicialmente y luego convergen hacia el mismo valor constante. Esto contrasta contrasta radicalmente con $\rho = 28.0$, que las trayectorias en \ref{figura2} se separan visiblemente alrededor de $t\approx29$. Aquí el tiempo de Lyapunov calculado $1/\lambda \approx 100.9$ unidades, tan grande que la separación nunca llegaría a ser visible dentro de la ventada de la simulación.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Evolucion temporal de x 2.png}
+    \caption{La evolución temporal de $X$ en ambas trayectorias, en su régimen periódico.}
+    \label{figura6}
+\end{figure}
+
+En la figura \ref{figura7} se puede apreciar la definición del exponente medidor del caos, $\lambda = 0.0099$, prácticamente cero y técnicamente positivo pero insignificante. La curva no converge estable a un valor positivo claro, pues oscila cerca de cero durante toda la simulación. Esto es la firma de un sistema en el umbral o justo debajo de el: el exponente no es negativo como en un sistema claramente estable, pero tampoco es positivo como en un sistema claramente caótico. Con $\rho = 24.0$ el sistema se encuentra a solo $0.74$ unidades del umbral caótico $24.74$, y esa cercanía hace que la convergencia sea muy lenta, incluso con $12,000$ pasos. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Lyapunov 2.png}
+    \caption{La convergencia del exponente sigue siendo positiva, mostrando que sigue en caos.}
+    \label{figura7}
+\end{figure}
+
+En la figura \ref{figura8} se muestra el resultado mas relevante de esta simulación. La curva naranja arranca en $-13.8$, al igual que en \ref{figura4}, pero en lugar de subir como en $\rho=28.0$, desciende o permanece plana durante todo el tiempo. La distancia entre A y B no crece, se mantiene extremadamente pequeña. La linea teórica tiene un inclinación casi horizontal, confirmando que no hay divergencia exponencial significativa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{distancia 2.png}
+    \caption{Divergencia logarítmica entre ambas trayectorias, siempre en el régimen periódico.}
+    \label{figura8}
+\end{figure}
+
+Esto prueba directamente que el sistema no es caótico: dos trayectorias infinitesimalmente distinta permanecen juntas siempre.
+
+Dado que el segundo experimento produjo $\lambda = 0.0099$ — técnicamente positivo pero prácticamente nulo —, se aumentó el número de pasos de integración a $50,000$, dando como resultado la estabilidad a un valor negativo, con el exponente $\lambda \approx -0.0149$.  Esto da, sin lugar a dudas, una respuesta clara, \textbf{no es caos}. Aquí ya no queda el matiz de ``técnicamente positivo, pero insignificante'', ahora es, inequívocamente positivo. 
+
+El experimento 2 demuestra que la sensibilidad extrema a las condiciones iniciales (el llamado efecto mariposa) no es una propiedad intrínseca del sistema de Lorenz, sino una consecuencia de operar en el régimen caótico. Con $\rho = 24.0$ una perturbación de $1x10^{-6} $ en la condición inicial nunca se amplifica: el sistema la absorbe y ambas trayectorias terminan en el mismo punto fijo. El efecto mariposa solo existe cuando $\rho$ supera el umbral crítico.
+
+
+
+
+
+
+Después de los resultados obtenidos en los experimentos 1 y 2, podemos ver que se pueden obtener otras simulaciones interesantes partiendo de cambiar los parámetros de control, que son los que alteran completamente cómo se podría ver el atractor extraño, estos parámetros son los que determinan las condiciones atmosféricas, por eso cambiando cualquiera de ellos, las trayectorias pueden ser completamente diferentes, ya sea que resulten estar en el régimen del caos o no. 
+
+
+El caos en el sistema de Lorenz no es aleatorio ni arbitrario — es determinista y controlable por los parámetros. La comparación entre$ \rho= 28$ y $\rho = 24$ muestra con precisión dónde está la frontera entre el orden y el caos, y por qué el pronóstico meteorológico tiene un horizonte de predictibilidad finito: no porque la atmósfera sea aleatoria, sino porque opera en un régimen donde $\rho$ supera el umbral crítico, y cualquier error de medición, por pequeño que sea, se amplifica exponencialmente hasta hacer imposible la predicción a largo plazo.
+
+\section{Conclusiones y recomendaciones}
+
+\subsection{Conclusiones}
+
+\begin{itemize}
+    \item[1.] El presente trabajo demostró computacional y analíticamente que el horizonte de predictibilidad en los sistemas atmosféricos no constituye una limitación tecnológica superable, sino una barrera matemática de naturaleza fundamental, impuesta por la estructura geométrica del atractor de Lorenz.
+    \item[2.] El primer experimento estableció que bajo el régimen caótico clásico, el sistema genera un Máximo Exponente de Lyapunov, lo que implica que cualquier perturbación inicial — independientemente de su magnitud — se amplifica exponencialmente a una tasa dictada por este valor, ilustrando que mejorar la precisión instrumental únicamente extiende el horizonte de forma logarítmica, no proporcional. Esta conclusión tiene una implicación directa para la meteorología: incluso con sensores perfectos, el caos determinista impone un límite estricto al pronóstico a largo plazo.
+    \item[3. ] El segundo experimento reveló que la sensibilidad extrema a las condiciones iniciales no es una propiedad intrínseca del sistema de Lorenz, sino una consecuencia de operar más allá del umbral crítico. El sistema se sitúa antes de la bifurcación de Hopf subcrítica, los puntos fijos $C^+$ y $C^-$ recuperan su estabilidad local, el atractor extraño desaparece, y $\lambda$ colapsa a un valor prácticamente nulo. Las trayectorias A y B, partiendo de condiciones infinitesimalmente distintas, terminan superpuestas en el mismo punto fijo. El efecto mariposa se extingue por completo.
+
+    
+    
+\end{itemize}
+
+\subsection{Recomendaciones}
+A partir de los resultados obtenidos en ambos experimentos y con miras a profundizar el análisis del sistema de Lorenz, se plantean las siguientes recomendaciones:
+
+\begin{itemize}
+    \item[1.] Explorar sistemáticamente el intervalo crítico $24.74 < \rho < 28$ mediante un barrido paramétrico continuo que grafique $\lambda$ en función de $\rho$. Los dos experimentos realizados establecieron los extremos del comportamiento — caótico y estable — pero la transición entre ambos regímenes, que ocurre precisamente en la bifurcación de Hopf subcrítica, no fue caracterizada con resolución fina. Mapear ese intervalo permitiría identificar con exactitud el valor de $\rho$ donde $\lambda$ cruza el cero y el atractor extraño emerge. Así mismo, variar los parámetros $\sigma$ y $\beta$ para identificar sí el comportamiento de las trayectorias es similar al comportamiento que se obtuvo con el parámetro $\rho$.
+    \item[2.] Repetir ambos experimentos variando el tamaño de la perturbación inicial $\varepsilon$ entre $1 \times 10^{-3}$ y $1 \times 10^{-10}$, manteniendo fijos todos los demás parámetros. Esto permitiría verificar empíricamente la relación logarítmica entre $\varepsilon$ y el horizonte de predictibilidad práctico $T = -\log(\varepsilon) / \lambda$, y confirmar que mejorar la precisión instrumental desplaza el horizonte de forma logarítmica y no proporcional, tal como predice la teoría.
+\end{itemize}
+
+\section{Trabajo futuro}
+
+\begin{itemize}
+    \item[1.] Este posible trabajo a futuro parte de incorporar ruido estocástico controlando a las condiciones iniciales para modelar de forma más realista la incertidumbre instrumental de los sensores meteorológicos. Comparar el horizonte de predictibilidad bajo perturbaciones deterministas (como las usadas en este trabajo) y perturbaciones aleatorias permitiría establecer en qué medida el caos determinista y el ruido ambiental contribuyen de forma independiente a la degradación del pronóstico atmosférico. Así, partiendo de esta comparación, entrar en términos de entropía bajo la incorporación de los datos probabilísticos.
+    \item[2.] Como línea de investigación futura, la propuesta consiste en extender este análisis calculando el espectro completo de Lyapunov $(\lambda_1, \lambda_2, \lambda_3)$ y la dimensión fractal del atractor mediante la fórmula de Kaplan-Yorke, utilizando esta caracterización geométrica para optimizar un algoritmo de Asimilación de Datos secuencial. Dado que el segundo exponente define la dirección neutral del flujo $(\lambda_2 = 0)$ y el tercero representa la contracción global del volumen $(\lambda_3 \ll 0)$, los errores de truncamiento numérico $(\varepsilon_{num})$ en esas direcciones se disipan naturalmente; por lo tanto, el esfuerzo de asimilación (mediante técnicas como el Filtro de Kalman) se concentrará exclusivamente en el subespacio inestable de expansión determinado por el primer exponente $(\lambda_1 > 0)$. Esta estrategia permitirá inyectar información externa de forma eficiente para interceptar el efecto mariposa y extender el horizonte de predictibilidad$ (t_{max})$ consumiendo el mínimo recurso computacional. 
+\end{itemize}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\begin{thebibliography}{9}
+
+\bibitem{strogatz2018}
+Strogatz, S. H. (2018). \textit{Nonlinear Dynamics and Chaos: With Applications to Physics, Biology, Chemistry, and Engineering} (2nd ed.). CRC Press.
+
+\bibitem{lorenz1963deterministic}
+Lorenz, E. N. (1963). Deterministic nonperiodic flow. \textit{Journal of the Atmospheric Sciences}, 20(2), 130--141.
+
+\bibitem{hirsch2012}
+Hirsch, M. W., Smale, S., \& Devaney, R. L. (2012). \textit{Differential Equations, Dynamical Systems, and an Introduction to Chaos} (3rd ed.). Academic Press.
+
+
+\bibitem{Haberman1998}
+Richard Haberman.
+\textit{Mathematical Models: Mechanical Vibrations, Population Dynamics, and Traffic Flow: An Introduction to Applied Mathematics}.
+Society for Industrial and Applied Mathematics (SIAM), Philadelphia, 1998.
+ISBN: 0-89871408-7.
+
+\bibitem{benettin1980}
+G. Benettin, L. Galgani, A. Giorgilli, and J. M. Strelcyn,
+``Lyapunov characteristic exponents for smooth dynamical systems
+and for Hamiltonian systems; a method for computing all of them,''
+\textit{Meccanica}, vol. 15, no. 1, pp. 9--20, 1980.
+
+
+
+
+\end{thebibliography}
+
+
+
+
+
+
+
+\end{document}
