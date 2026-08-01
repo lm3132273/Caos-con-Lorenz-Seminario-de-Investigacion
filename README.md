@@ -26,5 +26,6 @@ Este repositorio contiene el código de simulación y la documentación teórica
 ├── Reporte.tex             # Manuscrito principal en LaTeX
 ├── simulación_sistema.py   # Script de Python con las simulaciones numéricas
 ├── Imágenes del reporte.zip # Figuras y visualizaciones generadas
+├── Aplicacion_de_la_Teoria_del_Caos_y_EDOs_en_el_modelado_de_fenomenos_meteorologicos.    #Reporte en PDF
 ├── LICENCIA                # Licencia de uso libre MIT
 └── LÉAME.md                # Documentación del proyecto
